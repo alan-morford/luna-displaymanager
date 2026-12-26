@@ -47,6 +47,23 @@ bool DisplayStateBase::isDisplayUnlocked()
     return false;
 }
 
+/*
+ * Whether lighting an off display over the bus - an alert, a banner,
+ * setState "on" - may show it unlocked.
+ *
+ * Not for being on a charger, unlike isDisplayUnlocked(). That is for the user
+ * lighting the display: on a device without a passcode the power key then goes
+ * straight to the cards. Here nobody need be holding the device, and a
+ * notification coming in while it charged put whatever was open on the screen
+ * for anyone to see.
+ */
+bool DisplayStateBase::isDisplayUnlockedForApi()
+{
+    return isSliderOpen()
+         || Settings::LunaSettings()->uiType == Settings::UI_MINIMAL
+         || Settings::LunaSettings()->disableLocking;
+}
+
 bool DisplayStateBase::isUSBCharging() 
 { 
     if (!dm)
@@ -430,7 +447,7 @@ void DisplayOff::handleEvent (DisplayEvent displayEvent, sptr<Event> event)
                 changeDisplayState (DisplayStateDockMode, displayEvent, event);
             }
         }
-        else if (isDisplayUnlocked()) {
+        else if (isDisplayUnlockedForApi()) {
         g_debug ("%s: public api on called, move to on", __PRETTY_FUNCTION__);
         changeDisplayState (DisplayStateOn, displayEvent, event);
         }
@@ -2147,7 +2164,7 @@ void DisplayOffSuspended::handleEvent (DisplayEvent displayEvent, sptr<Event> ev
         m_restoreDisplayEvent = displayEvent;
         m_restoreEvent = event;
         }
-        else if (isDisplayUnlocked()) {
+        else if (isDisplayUnlockedForApi()) {
         g_debug ("%s: public api on called, move to on", __PRETTY_FUNCTION__);
         m_restoreState = DisplayStateOn;
         m_restoreDisplayEvent = displayEvent;

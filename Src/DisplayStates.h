@@ -115,6 +115,7 @@ class DisplayStateBase {
     bool updateLockState (DisplayLockState, DisplayEvent displayEvent);
 
         bool isDisplayUnlocked();
+        bool isDisplayUnlockedForApi();
         bool isUSBCharging();
         bool isOnCall();
         bool isSliderOpen();
