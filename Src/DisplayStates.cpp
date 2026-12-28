@@ -39,7 +39,7 @@ DisplayStateBase::DisplayStateBase()
  
 bool DisplayStateBase::isDisplayUnlocked()
 {
-    if (isUSBCharging() || isSliderOpen()
+    if (isSliderOpen()
          || Settings::LunaSettings()->uiType == Settings::UI_MINIMAL
          || Settings::LunaSettings()->disableLocking)
         return true;
@@ -48,20 +48,15 @@ bool DisplayStateBase::isDisplayUnlocked()
 }
 
 /*
- * Whether lighting an off display over the bus - an alert, a banner,
- * setState "on" - may show it unlocked.
- *
- * Not for being on a charger, unlike isDisplayUnlocked(). That is for the user
- * lighting the display: on a device without a passcode the power key then goes
- * straight to the cards. Here nobody need be holding the device, and a
- * notification coming in while it charged put whatever was open on the screen
+ * Whether the power key goes straight to the cards: on a charger it does, on a
+ * device without a passcode. That is for the user's own press only. For
+ * anything else that lights the display nobody need be holding the device, and
+ * a notification coming in while it charged put whatever was open on the screen
  * for anyone to see.
  */
-bool DisplayStateBase::isDisplayUnlockedForApi()
+bool DisplayStateBase::isUnlockedByPowerKey()
 {
-    return isSliderOpen()
-         || Settings::LunaSettings()->uiType == Settings::UI_MINIMAL
-         || Settings::LunaSettings()->disableLocking;
+    return isUSBCharging() || isDisplayUnlocked();
 }
 
 bool DisplayStateBase::isUSBCharging() 
@@ -300,9 +295,9 @@ void DisplayOff::handleEvent (DisplayEvent displayEvent, sptr<Event> event)
         break;
         }
         if (isOnPuck()) {
-        if (isDisplayUnlocked() || isOnCall()) {
+        if (isUnlockedByPowerKey() || isOnCall()) {
             g_message ("%s: power key press while display %s (usb %s slider %s disable locking %s) and phonecall %s, moving to OnPuck", __PRETTY_FUNCTION__,
-                (isDisplayUnlocked()) ? "unlocked" : "locked", 
+                (isUnlockedByPowerKey()) ? "unlocked" : "locked", 
                 (isUSBCharging()) ? "connected" : "disconnected",
                 (isSliderOpen()) ? "open" : "closed",
                 (Settings::LunaSettings()->disableLocking) ? "set" : "unset",
@@ -314,9 +309,9 @@ void DisplayOff::handleEvent (DisplayEvent displayEvent, sptr<Event> event)
             changeDisplayState (DisplayStateDockMode, displayEvent, event);
         }
         }
-        else if (isDisplayUnlocked() || isOnCall()) {
+        else if (isUnlockedByPowerKey() || isOnCall()) {
         g_message ("%s: power key press while display %s (usb %s slider %s disable locking %s) and phonecall %s, moving to on", __PRETTY_FUNCTION__,
-            (isDisplayUnlocked()) ? "unlocked" : "locked", 
+            (isUnlockedByPowerKey()) ? "unlocked" : "locked", 
             (isUSBCharging()) ? "connected" : "disconnected",
             (isSliderOpen()) ? "open" : "closed",
             (Settings::LunaSettings()->disableLocking) ? "set" : "unset",
@@ -334,7 +329,7 @@ void DisplayOff::handleEvent (DisplayEvent displayEvent, sptr<Event> event)
         g_debug ("%s: power key hold on puck, moving to on", __PRETTY_FUNCTION__);
         changeDisplayState (DisplayStateOnPuck, displayEvent, event);
         }
-        else if (isDisplayUnlocked()) {
+        else if (isUnlockedByPowerKey()) {
         g_debug ("%s: power key hold, moving to on", __PRETTY_FUNCTION__);
         changeDisplayState (DisplayStateOn, displayEvent, event);
         }
@@ -447,7 +442,7 @@ void DisplayOff::handleEvent (DisplayEvent displayEvent, sptr<Event> event)
                 changeDisplayState (DisplayStateDockMode, displayEvent, event);
             }
         }
-        else if (isDisplayUnlockedForApi()) {
+        else if (isDisplayUnlocked()) {
         g_debug ("%s: public api on called, move to on", __PRETTY_FUNCTION__);
         changeDisplayState (DisplayStateOn, displayEvent, event);
         }
@@ -1959,9 +1954,9 @@ void DisplayOffSuspended::handleEvent (DisplayEvent displayEvent, sptr<Event> ev
     switch (displayEvent) {
     case DisplayEventPowerKeyPress:
         if (isOnPuck()) {
-            if (isDisplayUnlocked() || isOnCall()) {
+            if (isUnlockedByPowerKey() || isOnCall()) {
                 g_message ("%s: power key press while display %s (usb %s slider %s disable locking %s) and phonecall %s, moving to OnPuck", __PRETTY_FUNCTION__,
-                    (isDisplayUnlocked()) ? "unlocked" : "locked",
+                    (isUnlockedByPowerKey()) ? "unlocked" : "locked",
                     (isUSBCharging()) ? "connected" : "disconnected",
                     (isSliderOpen()) ? "open" : "closed",
                     (Settings::LunaSettings()->disableLocking) ? "set" : "unset",
@@ -1977,9 +1972,9 @@ void DisplayOffSuspended::handleEvent (DisplayEvent displayEvent, sptr<Event> ev
                 m_restoreEvent = event;
             }
         }
-        else if (isDisplayUnlocked() || isOnCall()) {
+        else if (isUnlockedByPowerKey() || isOnCall()) {
             g_message ("%s: power key press while display %s (usb %s slider %s disable locking %s) and phonecall %s, moving to on", __PRETTY_FUNCTION__,
-                (isDisplayUnlocked()) ? "unlocked" : "locked",
+                (isUnlockedByPowerKey()) ? "unlocked" : "locked",
                 (isUSBCharging()) ? "connected" : "disconnected",
                 (isSliderOpen()) ? "open" : "closed",
                 (Settings::LunaSettings()->disableLocking) ? "set" : "unset",
@@ -2006,7 +2001,7 @@ void DisplayOffSuspended::handleEvent (DisplayEvent displayEvent, sptr<Event> ev
         m_restoreDisplayEvent = displayEvent;
         m_restoreEvent = event;
         }
-        else if (isDisplayUnlocked()) {
+        else if (isUnlockedByPowerKey()) {
         g_debug ("%s: power key hold, moving to on", __PRETTY_FUNCTION__);
         m_restoreState = DisplayStateOn;
         m_restoreDisplayEvent = displayEvent;
@@ -2164,7 +2159,7 @@ void DisplayOffSuspended::handleEvent (DisplayEvent displayEvent, sptr<Event> ev
         m_restoreDisplayEvent = displayEvent;
         m_restoreEvent = event;
         }
-        else if (isDisplayUnlockedForApi()) {
+        else if (isDisplayUnlocked()) {
         g_debug ("%s: public api on called, move to on", __PRETTY_FUNCTION__);
         m_restoreState = DisplayStateOn;
         m_restoreDisplayEvent = displayEvent;
@@ -2240,7 +2235,7 @@ void DisplayOffSuspended::handleEvent (DisplayEvent displayEvent, sptr<Event> ev
          * m_restoreState. Ask the kernel what woke it instead.
          */
         if (m_restoreState == DisplayStateOff && DisplayManager::wokeOnPowerKey()) {
-            m_restoreState = isDisplayUnlocked() ? DisplayStateOn : DisplayStateOnLocked;
+            m_restoreState = isUnlockedByPowerKey() ? DisplayStateOn : DisplayStateOnLocked;
             m_restoreDisplayEvent = DisplayEventPowerKeyPress;
         }
 

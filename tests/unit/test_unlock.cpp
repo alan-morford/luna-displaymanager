@@ -445,9 +445,10 @@ TEST_F(EarlyUnlockTest, TheDisplayGoingOffMeanwhileDropsIt)
 
 /*
  * A display lit over the bus keeps the lock screen up, on a charger and with
- * no passcode too. "On a charger" used to count as unlocked for it, as it does
- * for the power key, and a notification coming in on a charging device showed
- * whatever application was open.
+ * no passcode too, and so does one lit by a call or a home key. "On a charger"
+ * used to count as unlocked for all of them, as it does for the power key, and a
+ * notification coming in on a charging device showed whatever application was
+ * open.
  */
 class LitOverTheBusTest : public UnlockTest {
 protected:
@@ -513,11 +514,49 @@ TEST_F(LitOverTheBusTest, ABannerOnASuspendedDeviceShowsTheLockScreen)
     expectLitAndLocked();
 }
 
+TEST_F(LitOverTheBusTest, AnIncomingCallShowsTheLockScreen)
+{
+    dm->handleDisplayEvent(DisplayEventIncomingCall);
+    expectLitAndLocked();
+}
+
+TEST_F(LitOverTheBusTest, AnIncomingCallOnASuspendedDeviceShowsTheLockScreen)
+{
+    dm->handleDisplayEvent(DisplayEventPowerdSuspend);
+    ASSERT_EQ(Peer::state(dm), DisplayStateOffSuspended);
+    dm->handleDisplayEvent(DisplayEventIncomingCall);
+    dm->handleDisplayEvent(DisplayEventPowerdResume);
+    expectLitAndLocked();
+}
+
+TEST_F(LitOverTheBusTest, TheHomeKeyShowsTheLockScreen)
+{
+    dm->handleDisplayEvent(DisplayEventHomeKeyPress);
+    expectLitAndLocked();
+}
+
 // The user's own way in is as it was: no passcode and on a charger, the power
 // key goes straight to the cards.
 TEST_F(LitOverTheBusTest, ThePowerKeyStillUnlocks)
 {
     dm->handleDisplayEvent(DisplayEventPowerKeyPress);
+    EXPECT_EQ(Peer::state(dm), DisplayStateOn);
+    EXPECT_EQ(Peer::lockState(dm), DisplayLockUnlocked);
+}
+
+TEST_F(LitOverTheBusTest, ThePowerKeyHeldStillUnlocks)
+{
+    dm->handleDisplayEvent(DisplayEventPowerKeyHold);
+    EXPECT_EQ(Peer::state(dm), DisplayStateOn);
+    EXPECT_EQ(Peer::lockState(dm), DisplayLockUnlocked);
+}
+
+TEST_F(LitOverTheBusTest, ThePowerKeyOnASuspendedDeviceStillUnlocks)
+{
+    dm->handleDisplayEvent(DisplayEventPowerdSuspend);
+    ASSERT_EQ(Peer::state(dm), DisplayStateOffSuspended);
+    dm->handleDisplayEvent(DisplayEventPowerKeyPress);
+    dm->handleDisplayEvent(DisplayEventPowerdResume);
     EXPECT_EQ(Peer::state(dm), DisplayStateOn);
     EXPECT_EQ(Peer::lockState(dm), DisplayLockUnlocked);
 }
